@@ -26,3 +26,8 @@ replay_pid*
 # IntelliJ local settings (including run configuration credentials)
 .idea/
 *.iml
+/out/
+.env
+
+# Maven build output
+/target/
