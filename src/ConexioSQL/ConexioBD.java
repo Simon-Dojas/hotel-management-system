@@ -9,42 +9,41 @@ public class ConexioBD {
 
     private static final String URL = "jdbc:mysql://localhost:3306/";
     private static final String BD = "Hotel";
-    private static final String USUARIO = "root";
-    private static final String PASSWORD = "Luli0407";
 
-    public static void crearBaseDeDatos() {
-        String sql = "create database if not exists " + BD;
-
-        try (Connection conexion = DriverManager.getConnection(URL, USUARIO, PASSWORD);
-             Statement st = conexion.createStatement()) {
-
-            st.executeUpdate(sql);
-            IO.println("Base de datos creada correctamente");
-        } catch (SQLException e) {
-            IO.println(e.getMessage());
+    private static String obtenerVariableEntorno(String nombre) {
+        String valor = System.getenv(nombre);
+        if (valor == null || valor.isBlank()) {
+            throw new IllegalStateException("Falta definir " + nombre + " o su valor está vacío.");
         }
+        return valor;
+    }
+
+    private static Connection abrirConexion(String url) throws SQLException {
+        String usuario = obtenerVariableEntorno("DB_USER");
+        String password = obtenerVariableEntorno("DB_PASSWORD");
+        return DriverManager.getConnection(url, usuario, password);
+    }
+
+    public static void crearBaseDeDatos() throws SQLException {
+        crearBaseDeDatos(BD);
     }
 
     public static Connection conectar() throws SQLException {
-        return DriverManager.getConnection(URL + BD, USUARIO, PASSWORD);
+        return conectar(BD);
     }
 
-    // BASE DE DATOS DE RESPALDO (BACKUP)
-    public static void crearBaseDeDatos(String BDBACKUP) throws SQLException {
+    public static void crearBaseDeDatos(String nombreBD) throws SQLException {
 
-        String sql = "CREATE DATABASE IF NOT EXISTS " + BDBACKUP;
+        String sql = "CREATE DATABASE IF NOT EXISTS " + nombreBD;
 
-        try (Connection conexion = DriverManager.getConnection(URL, USUARIO, PASSWORD);
+        try (Connection conexion = abrirConexion(URL);
              Statement st = conexion.createStatement()) {
             st.executeUpdate(sql);
             System.out.println("Base de datos creada correctamente");
-        } catch (SQLException e) {
-            IO.println(e.getMessage());
         }
     }
 
-    public static Connection conectar(String BDBACKUP) throws SQLException {
-
-        return DriverManager.getConnection(URL + BDBACKUP, USUARIO, PASSWORD);
+    public static Connection conectar(String nombreBD) throws SQLException {
+        return abrirConexion(URL + nombreBD);
     }
 }

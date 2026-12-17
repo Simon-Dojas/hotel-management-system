@@ -8,22 +8,19 @@ import java.util.Scanner;
 
 
 void main() {
-
+  Hotel hotel = new Hotel("Hotel");
   try {
     ConexioBD.crearBaseDeDatos();
     HotelDAO.crearTablas();
 
-    Scanner sc = new Scanner(System.in);
-    Hotel hotel = new Hotel("Hotel");
-
     HotelDAO.cargarDatos(hotel);
 
-    MenuPrincipal menu = new MenuPrincipal(hotel, sc);
-    menu.menuPrincipal();
-
+  } catch (IllegalStateException e) {
+    System.err.println("Error de configuración: " + e.getMessage());
+    return;
   } catch (SQLException e) {
-    System.out.println("Error SQL: " + e.getMessage());
+    System.err.println("Error SQL: " + e.getMessage());
+    return;
   }
-
-
+  new MenuPrincipal(hotel, new Scanner(System.in)).menuPrincipal();
 }
