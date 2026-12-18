@@ -8,8 +8,6 @@ import Excepciones.IDNoEncontradoException;
 import Excepciones.PasajeroNoEncontradoException;
 
 import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.DateTimeException;
 import java.util.InputMismatchException;
 import java.util.Scanner;
 
@@ -53,7 +51,7 @@ public class MenuRecepcionista {
 
                 case 1:
                     IO.println("Ingrese DNI del pasajero: ");
-                    String dni = sc.nextLine();
+                    String dni = sc.nextLine().strip();
                     Pasajero p = null;
                     try {
                         // Buscamos al pasajero
@@ -62,7 +60,7 @@ public class MenuRecepcionista {
                         // Si no existe, creamos el objeto
                         IO.println("Pasajero no encontrado. Vamos a registrarlo.");
                         try {
-                            p = hotel.crearPasajero();
+                            p = hotel.crearPasajero(dni);
                         } catch (SQLException ex) {
                             System.out.println("se produjo un error al crear el pasajero");
                             p = null;
@@ -162,32 +160,14 @@ public class MenuRecepcionista {
                             "Ingresar numero de habitacion a consultar: ");
                     try {
                         int nroHabitacion = Integer.parseInt(sc.nextLine());
-                        System.out.println("Ingresar fecha de entrada:");
-                        System.out.println("Año: ");
-                        int anio1 = Integer.parseInt(sc.nextLine());
-                        System.out.println("Mes: ");
-                        int mes1 = Integer.parseInt(sc.nextLine());
-                        System.out.println("Dia: ");
-                        int dia1 = Integer.parseInt(sc.nextLine());
-                        LocalDate diaEntrada = LocalDate.of(anio1, mes1, dia1);
-
-                        System.out.println("Ingresar fecha de salida:");
-                        System.out.println("Año: ");
-                        int anio2 = Integer.parseInt(sc.nextLine());
-                        System.out.println("Mes: ");
-                        int mes2 = Integer.parseInt(sc.nextLine());
-                        System.out.println("Dia: ");
-                        int dia2 = Integer.parseInt(sc.nextLine());
-                        LocalDate diaSalida = LocalDate.of(anio2, mes2, dia2);
-                        if(r.consultarDisponibilidad(nroHabitacion, diaEntrada, diaSalida)){
+                        FechasReserva fechas = FechasReserva.leer(sc);
+                        if (r.consultarDisponibilidad(nroHabitacion, fechas.entrada(), fechas.salida())) {
                             System.out.println("La habitacion esta disponible en esa fecha");
                         } else {
                             System.out.println("la habitacion no esta disponible en esa fecha");
                         }
                     } catch (NumberFormatException e) {
                         System.out.println("Error, dato invalido");
-                    } catch (DateTimeException e) {
-                        System.out.println("Error, fecha invalida");
                     } catch (IDNoEncontradoException e){
                         System.out.println(e.getMessage());
                     } catch (FechaInvalidaException e){

@@ -1,7 +1,76 @@
+-- MySQL 8.4 | Solo para una base Hotel vacía o nueva. Ejecutar una vez con la aplicación cerrada.
+-- Cuentas de demostración: simon / Admin123! | martina / Recep123! | 40000108 / Pasajero123!
 CREATE DATABASE IF NOT EXISTS Hotel;
 
 -- DATOS DE PRUEBA - SISTEMA HOTEL
 USE Hotel;
+
+CREATE TABLE IF NOT EXISTS administradores (
+    id INT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    usuario VARCHAR(100) NOT NULL UNIQUE,
+    contrasenia VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS recepcionistas (
+id INT PRIMARY KEY,
+nombre VARCHAR(100) NOT NULL,
+usuario VARCHAR(100) NOT NULL,
+contrasenia VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS pasajeros (
+    dni VARCHAR(25) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    origen VARCHAR(100),
+    domicilio_origen VARCHAR(200),
+    clave VARCHAR(100)
+);
+
+CREATE TABLE IF NOT EXISTS habitaciones (
+    numero INT PRIMARY KEY,
+    piso INT NOT NULL,
+    tipo VARCHAR(30) NOT NULL,
+    estado VARCHAR(30) NOT NULL,
+    motivo_no_disponible VARCHAR(255)
+);
+
+CREATE TABLE IF NOT EXISTS reservas (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dni_pasajero VARCHAR(25) NOT NULL,
+    numero_habitacion INT NOT NULL,
+    fecha_entrada DATE NOT NULL,
+    fecha_salida DATE NOT NULL,
+    estado VARCHAR(30) NOT NULL,
+
+    FOREIGN KEY (dni_pasajero)
+        REFERENCES pasajeros(dni),
+
+    FOREIGN KEY (numero_habitacion)
+        REFERENCES habitaciones(numero)
+);
+
+CREATE TABLE IF NOT EXISTS estadias (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dni_pasajero VARCHAR(25) NOT NULL,
+    numero_habitacion INT NOT NULL,
+    fecha_check_in DATE NOT NULL,
+    fecha_check_out DATE,
+    id_reserva INT UNIQUE,
+    CONSTRAINT fk_estadia_reserva FOREIGN KEY (id_reserva) REFERENCES reservas(id),
+
+    UNIQUE (
+        dni_pasajero,
+        numero_habitacion,
+        fecha_check_in
+    ),
+
+    FOREIGN KEY (dni_pasajero)
+        REFERENCES pasajeros(dni),
+
+    FOREIGN KEY (numero_habitacion)
+        REFERENCES habitaciones(numero)
+);
 
 START TRANSACTION;
 
@@ -21,15 +90,15 @@ INSERT IGNORE INTO recepcionistas
 
 -- 3. PASAJEROS
 INSERT IGNORE INTO pasajeros
-(dni, nombre, origen, domicilio_origen) VALUES
-('40000101', 'Juan Perez', 'Mar del Plata', 'Colon 1250'),
-('40000102', 'Camila Torres', 'Balcarce', 'Calle 18 640'),
-('40000103', 'Mateo Gonzalez', 'Buenos Aires', 'Santa Fe 2100'),
-('40000104', 'Sofia Martinez', 'La Plata', 'Diagonal 74 850'),
-('40000105', 'Lucas Fernandez', 'Tandil', 'San Martin 520'),
-('40000106', 'Valeria Romero', 'Necochea', 'Av. 59 1440'),
-('40000107', 'Nicolas Diaz', 'Olavarria', 'Rivadavia 330'),
-('40000108', 'Agustina Silva', 'Miramar', 'Calle 21 715');
+(dni, nombre, origen, domicilio_origen, clave) VALUES
+('40000101', 'Juan Perez', 'Mar del Plata', 'Colon 1250', 'pbkdf2-sha256$600000$CUOq/ZKaolD403PFMLwzFQ$ROI1SEML09FtC6fvZ6agLyWQvceRlRjpC5rB+tFdkgI'),
+('40000102', 'Camila Torres', 'Balcarce', 'Calle 18 640', 'pbkdf2-sha256$600000$Ikzf/wNwT6Sp/00YdAt6Fw$3KCxExHjdBsnLmxlQyv+5wEQ1Hrv2m45db+hXwjGfwc'),
+('40000103', 'Mateo Gonzalez', 'Buenos Aires', 'Santa Fe 2100', 'pbkdf2-sha256$600000$bXdMa2S00bQjT1nNQy3e8g$d/FBvoPaFtlMW5KJIffr9dGIocg7SR3Gg8HNc706Cf0'),
+('40000104', 'Sofia Martinez', 'La Plata', 'Diagonal 74 850', 'pbkdf2-sha256$600000$4buNOku2ymIuq3xAk1p+AQ$9swI5kba7Vc9ODyMHkNH02m3/dTV7peUuuRjLPMmpF8'),
+('40000105', 'Lucas Fernandez', 'Tandil', 'San Martin 520', 'pbkdf2-sha256$600000$q5JxA6Eng5YdY6x+rMeH/w$y28dMqEkXPw5A4jJCSHXkOjK1iCPBsU+fEh61sV73HU'),
+('40000106', 'Valeria Romero', 'Necochea', 'Av. 59 1440', 'pbkdf2-sha256$600000$oK5/NYbsWdAEv0WOkVP4yg$MBb1bpm3C4BPSkPHA1ItQ0fFh5JdmcaU83uPPFzW+Jk'),
+('40000107', 'Nicolas Diaz', 'Olavarria', 'Rivadavia 330', 'pbkdf2-sha256$600000$rWptmTbgk97zmT6osLOJUQ$42mDch+Sx3vzvnpQNBLilvYxz4gjpaCOrTXQNpE3G9M'),
+('40000108', 'Agustina Silva', 'Miramar', 'Calle 21 715', 'pbkdf2-sha256$600000$4858J/bID6bGPjVvSk0lcQ$sIUWoLhKx9+KKjKflBEEbCut87NbCBoFgTUMiIM4R+k');
 
 -- 4. HABITACIONES
 INSERT IGNORE INTO habitaciones
@@ -46,7 +115,7 @@ INSERT IGNORE INTO habitaciones
 (302, 3, 'DOBLE', 'NO_DISPONIBLE',
  'Mantenimiento de aire acondicionado'),
 (303, 3, 'SIMPLE', 'DISPONIBLE', ''),
-(304, 3, 'TRIPLE', 'DISPONIBLE', '');
+(304, 3, 'TRIPLE', 'NO_DISPONIBLE', '');
 
 -- 5. RESERVAS
 INSERT IGNORE INTO reservas
@@ -58,18 +127,23 @@ INSERT IGNORE INTO reservas
 (504, '40000104', 201, CURRENT_DATE + INTERVAL 3 DAY, CURRENT_DATE + INTERVAL 8 DAY, 'CONFIRMADA'),
 (505, '40000105', 203, CURRENT_DATE + INTERVAL 4 DAY, CURRENT_DATE + INTERVAL 7 DAY, 'CONFIRMADA'),
 (506, '40000106', 301, CURRENT_DATE + INTERVAL 1 DAY, CURRENT_DATE + INTERVAL 3 DAY, 'CONFIRMADA'),
-(507, '40000107', 202, CURRENT_DATE + INTERVAL 5 DAY, CURRENT_DATE + INTERVAL 8 DAY, 'CANCELADA');
+(507, '40000107', 202, CURRENT_DATE + INTERVAL 5 DAY, CURRENT_DATE + INTERVAL 8 DAY, 'CANCELADA'),
+(508, '40000108', 304, CURRENT_DATE - INTERVAL 1 DAY, CURRENT_DATE + INTERVAL 2 DAY, 'CONFIRMADA');
 
--- 6. ESTADIAS FINALIZADAS
+-- 6. ESTADIA ACTIVA Y ESTADIAS FINALIZADAS
+INSERT IGNORE INTO estadias
+(id, dni_pasajero, numero_habitacion, fecha_check_in, fecha_check_out, id_reserva)
+VALUES (601, '40000108', 304, CURRENT_DATE - INTERVAL 1 DAY, NULL, 508);
+
 INSERT IGNORE INTO estadias
 (dni_pasajero, numero_habitacion,
  fecha_check_in, fecha_check_out) VALUES
-('40000101', 103, '2026-10-05', '2026-10-08'),
-('40000102', 202, '2026-10-12', '2026-10-15'),
-('40000103', 204, '2026-10-18', '2026-10-21'),
-('40000104', 303, '2026-10-23', '2026-10-26'),
-('40000105', 304, '2026-11-01', '2026-11-04'),
-('40000108', 103, '2026-11-07', '2026-11-10');
+('40000101', 103, CURRENT_DATE - INTERVAL 60 DAY, CURRENT_DATE - INTERVAL 55 DAY),
+('40000102', 202, CURRENT_DATE - INTERVAL 50 DAY, CURRENT_DATE - INTERVAL 45 DAY),
+('40000103', 204, CURRENT_DATE - INTERVAL 40 DAY, CURRENT_DATE - INTERVAL 35 DAY),
+('40000104', 303, CURRENT_DATE - INTERVAL 30 DAY, CURRENT_DATE - INTERVAL 25 DAY),
+('40000105', 304, CURRENT_DATE - INTERVAL 20 DAY, CURRENT_DATE - INTERVAL 15 DAY),
+('40000108', 103, CURRENT_DATE - INTERVAL 10 DAY, CURRENT_DATE - INTERVAL 5 DAY);
 
 COMMIT;
 

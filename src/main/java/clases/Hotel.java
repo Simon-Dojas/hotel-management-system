@@ -1,6 +1,7 @@
 package clases;
 
 import ConexioSQL.HotelDAO;
+import Menus.FechasReserva;
 import Excepciones.*;
 import Enum.EEstadoReserva;
 import Enum.EEstadoHabitacion;
@@ -100,7 +101,15 @@ public final class Hotel {
 
     public Pasajero crearPasajero() throws SQLException{
         System.out.println("Introduzca su DNI: ");
-        String dni = sc.nextLine();
+        return crearPasajero(sc.nextLine());
+    }
+
+    public Pasajero crearPasajero(String documento) throws SQLException {
+        String dni = documento.strip();
+        if (dni.isEmpty() || dni.length() > 25) {
+            System.out.println("DNI inválido.");
+            return null;
+        }
 
         if (pasajeros.contiene(dni)) {
             System.out.println(
@@ -149,7 +158,7 @@ public final class Hotel {
 
         IO.println(mostrarReservasPorPasajero(dni));
 
-        IO.println("Ingrese la reserva que desea eliminar:");
+        IO.println("Ingresá la posición en la lista para cancelar la reserva (0 para volver):");
         int opcion;
         try {
             opcion = Integer.parseInt(sc.nextLine());
@@ -158,14 +167,17 @@ public final class Hotel {
             return;
         }
 
+        if (opcion == 0) return;
         int contador = 1;
         for (Reserva r : reservas) {
             if (r.getPasajero().getDni().equalsIgnoreCase(dni)) {
                 if (contador == opcion) {
+                    System.out.print("¿Cancelar la reserva " + r.getId() + "? (s/N): ");
+                    if (!sc.nextLine().strip().equalsIgnoreCase("s")) return;
                     if (eliminarReservaCompleta(r)) {
                         IO.println("Reserva eliminada correctamente");
                     } else {
-                        IO.println("No se pudo eliminar la reserva");
+                        IO.println("No se pudo cancelar. Verificá si la estadía sigue activa.");
                     }
                     return;
                 }
@@ -316,100 +328,43 @@ public final class Hotel {
     }
 
     public void crearReserva(Pasajero pasajero) throws FechaInvalidaException, SQLException, IDNoEncontradoException{
+        FechasReserva fechas = FechasReserva.leer(sc);
+        String opciones = mostrarHabitacionesEnFecha(fechas.entrada(), fechas.salida());
+        if (opciones.isEmpty()) {
+            System.out.println("No hay habitaciones disponibles para esas fechas.");
+            return;
+        }
+        System.out.println("Habitaciones disponibles:");
+        System.out.print(opciones);
+        System.out.print("Número de habitación (0 para volver): ");
+        int numero;
         try {
-            System.out.println("Introduzca el año de la estadía:");
-            int anio = sc.nextInt();
-            if (anio < LocalDate.now().getYear()) {
-                throw new FechaInvalidaException("El año es invalido");
-            }
-
-            System.out.println("Introduzca el mes:");
-            int mes = sc.nextInt();
-            if (mes < 1 || mes > 12 || (anio == LocalDate.now().getYear() && mes < LocalDate.now().getMonthValue())) {
-                throw new FechaInvalidaException("El mes es invalido");
-            }
-
-            System.out.println("Introduzca el dia:");
-            int dia = sc.nextInt();
-            if (dia < 1 || dia > LocalDate.of(anio, mes, 1).lengthOfMonth() ||
-                    LocalDate.of(anio, mes, dia).isBefore(LocalDate.now())) {
-                throw new FechaInvalidaException("El dia es invalido");
-            }
-
-            System.out.println("Introduzca el mes de salida:");
-            int mesfin = sc.nextInt();
-            if (mesfin < 1 || mesfin > 12) {
-                throw new FechaInvalidaException("El mes de salida es invalido");
-            }
-
-            System.out.println("Introduzca el dia de salida:");
-            int diafin = sc.nextInt();
-
-            int aniofin;
-
-            if (mesfin < mes || (mesfin == mes && diafin <= dia)) {
-                aniofin = anio + 1;
-            } else {
-                aniofin = anio;
-            }
-
-            if (diafin < 1 ||
-                    diafin > LocalDate.of(aniofin, mesfin, 1).lengthOfMonth()) {
-                throw new FechaInvalidaException("El dia de salida es invalido");
-            }
-
-            LocalDate checkin = LocalDate.of(anio, mes, dia);
-            LocalDate checkout = LocalDate.of(aniofin, mesfin, diafin);
-
-            if (!checkout.isAfter(checkin)) {
-                throw new FechaInvalidaException(
-                        "La fecha de salida debe ser posterior a la entrada");
-            }
-
-            IO.println(mostrarHabitacionesEnFecha(checkin, checkout));
-
-            System.out.println("Ingrese el numero de habitacion:");
-            int nrohabitacion = sc.nextInt();
-
-            Habitacion habitacion = buscarHabitacion(nrohabitacion);
-
-            Reserva reserva = new Reserva(pasajero, habitacion, checkin, checkout);
-            if (agregarReservaCompleta(reserva)) {
-                System.out.println("Reserva agregada correctamente");
-                reserva.getHabitacion().reservar();
-            } else {
-                System.out.println("No se pudo agregar la reserva");
-            }
-        } catch (InputMismatchException e){
-            System.out.println("error, tipo de dato invalido");
-        } finally {
-            sc.nextLine();
+            numero = Integer.parseInt(sc.nextLine().strip());
+        } catch (NumberFormatException e) {
+            System.out.println("Ingresá un número de habitación válido.");
+            return;
+        }
+        if (numero == 0) return;
+        Habitacion habitacion = buscarHabitacion(numero);
+        if (habitacion == null) throw new IDNoEncontradoException(Habitacion.class, numero);
+        Reserva reserva = new Reserva(pasajero, habitacion, fechas.entrada(), fechas.salida());
+        if (agregarReservaCompleta(reserva)) {
+            System.out.println("Reserva confirmada. ID: " + reserva.getId());
+        } else {
+            System.out.println("No se pudo reservar esa habitación.");
         }
     }
 
-    public String mostrarHabitacionesEnFecha(LocalDate entrada, LocalDate salida) {
+    public String mostrarHabitacionesEnFecha(LocalDate entrada, LocalDate salida)
+            throws FechaInvalidaException, IDNoEncontradoException {
         StringBuilder mensaje = new StringBuilder();
-        int contador = 0;
-
         for (Habitacion h : habitaciones.values()) {
-            try {
-                if (consultarDisponibilidad(h.getNumero(), entrada, salida)) {
-                    mensaje.append("Numero: ").append(h.getNumero())
-                            .append(" | Piso: ").append(h.getPiso())
-                            .append(" | Tipo: ").append(h.getTipo())
-                            .append("\n");
-
-                    contador++;
-                }
-            } catch (FechaInvalidaException | IDNoEncontradoException e){
-                //no hacer nada aca
+            if (consultarDisponibilidad(h.getNumero(), entrada, salida)) {
+                mensaje.append("Número: ").append(h.getNumero())
+                        .append(" | Piso: ").append(h.getPiso())
+                        .append(" | Tipo: ").append(h.getTipo()).append("\n");
             }
         }
-
-        if (contador == 0) {
-            return "No hay habitaciones disponibles para esas fechas.";
-        }
-
         return mensaje.toString();
     }
 
@@ -515,7 +470,7 @@ public final class Hotel {
                 // Si SQL funcionó, actualiza memoria
                 reserva.getPasajero().agregarEstadia(nuevaEstadia);
                 habitacion.ocupar();
-                System.out.println("Check-in realizado correctamente");
+                System.out.println("Check-in realizado correctamente. ID de estadía: " + nuevaEstadia.getId());
             } else {
                 System.out.println("No se pudo realizar el Check-in");
             }

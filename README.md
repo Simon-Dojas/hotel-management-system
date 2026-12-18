@@ -53,11 +53,19 @@ Al iniciar, la aplicación crea la base y las tablas si faltan. Verificá que ap
 
 Reiniciá y elegí la opción 1. Para una demostración local con los datos de ejemplo usá `martina` y `Recep123!` en recepción o `simon` y `Admin123!` en administración. Son credenciales públicas de demostración. Para probar el circuito completo, registrá el check-in de la reserva 501 el día de la carga, reiniciá y usá el DNI 40000101 para consultar la estadía y registrar la salida.
 
+## Reservas desde la consola
+
+Ingresá las fechas como `dd/mm/aaaa`. Dejá la entrada vacía para elegir hoy. La salida debe ser posterior a la entrada, incluso si la estadía cruza el fin de año. Elegí una habitación de la lista o escribí `0` para volver. Guardá el ID de la reserva para el check-in y el ID de la estadía para el check-out.
+
+Para cancelar, elegí la posición de la reserva en la lista y confirmá con `s`. Si ya comenzó la estadía, corresponde registrar la salida en recepción.
+
 ## Alcance
 
 Proyecto educativo para datos ficticios. La consola puede mostrar los caracteres al escribir contraseñas. Las vistas en memoria se recargan al iniciar. Para restaurar, cerrá otras sesiones y escribí `RESTAURAR` cuando lo solicite el menú. Esto reemplaza los datos de destino y cierra la aplicación. La copia en el mismo servidor no protege ante pérdida del disco.
 
 ## Pruebas automatizadas
+
+En IntelliJ, abrí el proyecto desde `pom.xml` y sincronizá Maven. Si aparece `package org.junit.jupiter.api does not exist`, revisá que `src/main/java` sea la raíz de producción y `src/test/java` la de pruebas. La carpeta `src` completa no debe figurar como raíz de producción. JUnit se usa solo al compilar y ejecutar las pruebas.
 
 Ejecutá `.\mvnw.cmd test` en PowerShell o `./mvnw test` en Linux y macOS. JUnit 5 prueba la disponibilidad en memoria sin credenciales ni conexión a MySQL. Los casos cubren reservas consecutivas y superpuestas, cancelación, ocupación, estadías de cero noches y habitaciones inexistentes.
 

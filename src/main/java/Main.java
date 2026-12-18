@@ -20,5 +20,13 @@ void main() {
     System.err.println("Error SQL: " + e.getMessage());
     return;
   }
-  new MenuPrincipal(hotel, hotel.entrada()).menuPrincipal();
+  if (hotel.getAdministradores().estaVacio() && hotel.getRecepcionistas().estaVacio()) {
+    System.out.println("No hay empleados registrados. Para una demostración, consultá la sección Primera prueba del README.");
+  }
+  try {
+    new MenuPrincipal(hotel, hotel.entrada()).menuPrincipal();
+  } catch (java.util.NoSuchElementException e) {
+    if (hotel.entrada().hasNextLine()) throw e;
+    System.out.println("Entrada cerrada. Fin del programa.");
+  }
 }

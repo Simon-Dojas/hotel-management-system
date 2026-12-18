@@ -88,7 +88,8 @@ public class MenuAdmin {
                     break;
 
                 case 3:
-                    a.agregarHabitacion(a.crearHabitacion());
+                    Habitacion nueva = a.crearHabitacion();
+                    if (nueva != null) a.agregarHabitacion(nueva);
                     break;
 
                 case 4:

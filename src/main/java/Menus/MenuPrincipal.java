@@ -30,8 +30,8 @@ public class MenuPrincipal {
 
         do {
             System.out.println("=== MENU PRINCIPAL ===");
-            System.out.println("1. Ingresar usuario.");
-            System.out.println("2. Ingresar pasajero.");
+            System.out.println("1. Ingresar como administrador o recepcionista.");
+            System.out.println("2. Ingresar como pasajero.");
             System.out.println("3. Crear cuenta como pasajero.");
             System.out.println("0. Salir del programa.");
 
@@ -70,7 +70,7 @@ public class MenuPrincipal {
                 case 2:
                     try {
                         System.out.println("Ingresar DNI: ");
-                        String dniPasajero = sc.nextLine();
+                        String dniPasajero = sc.nextLine().strip();
 
                         System.out.println("Ingresar contraseña:");
                         String clave = sc.nextLine();
