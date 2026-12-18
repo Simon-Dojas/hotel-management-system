@@ -1,0 +1,45 @@
+name: Verificar hotel
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: demo-ci-local
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Crear una cuenta para las bases de prueba
+        run: |
+          docker exec -i ${{ job.services.mysql.id }} mysql -uroot -pdemo-ci-local <<'SQL'
+          CREATE USER 'junit'@'%' IDENTIFIED BY 'solo-ci-efimero';
+          GRANT ALL ON HotelTest1.* TO 'junit'@'%';
+          GRANT ALL ON HotelTest1_Backup.* TO 'junit'@'%';
+          SQL
+      - name: Compilar y probar con MySQL
+        env:
+          DB_NAME: HotelTest1
+          DB_PORT: ${{ job.services.mysql.ports[3306] }}
+          DB_USER: junit
+          DB_PASSWORD: solo-ci-efimero
+        run: ./mvnw -B -ntp -Dhotel.integration=true clean verify
