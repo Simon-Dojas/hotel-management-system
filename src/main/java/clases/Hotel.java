@@ -5,19 +5,18 @@ import Excepciones.*;
 import Enum.EEstadoReserva;
 import Enum.EEstadoHabitacion;
 
-
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.InputMismatchException;
-import java.util.Iterator;
 import java.util.Scanner;
 
 public final class Hotel {
 
     private String nombre;
-    Scanner sc = new Scanner(System.in);
+    private final Scanner sc = new Scanner(System.in);
+
+    public Scanner entrada() { return sc; }
 
     private HashMap<Integer, Habitacion> habitaciones;
     private RepoArr<Reserva> reservas;
@@ -121,7 +120,14 @@ public final class Hotel {
             Pasajero p = new Pasajero(
                     nombre, dni, ciudad, domicilio, this);
 
-            HotelDAO.guardarPasajero(p);
+            System.out.println("Definí una contraseña de acceso para el pasajero:");
+            String clave = sc.nextLine();
+            if (clave.isBlank() || dni.isBlank() || nombre.isBlank()) {
+                System.out.println("DNI, nombre y contraseña son obligatorios.");
+                return null;
+            }
+            p.cargarClave(Clave.generar(clave));
+            registrarPasajeroHotel(p);
 
             return p;
         }
@@ -176,13 +182,16 @@ public final class Hotel {
             return false;
         }
 
-        // Primero eliminamos de SQL
-        if (!eliminarReservaSQL(r.getId())) {
+        for (Estadia e : estadias) {
+            if (e.estaActiva() && e.getIdReserva() == r.getId()) return false;
+        }
+        if (!eliminarReservaSQL(r)) {
             return false;
         }
 
         // Si SQL funcionó, eliminamos de memoria
         reservas.eliminar(r);
+        recalcularEstado(r.getHabitacion());
 
         return true;
     }
@@ -213,7 +222,7 @@ public final class Hotel {
         for (Reserva r : reservas) {
             if (r.getPasajero().getDni().equalsIgnoreCase(dni)) {
                 x = true;
-                mensaje.append(contador++ + ":  ")
+                mensaje.append(contador++).append(":  ")
                         .append(r)
                         .append("\n");
             }
@@ -275,7 +284,6 @@ public final class Hotel {
 
         return false;
     }
-
 
     public void eliminarRecepcionista(Integer id) throws IDNoEncontradoException {
         if (!recepcionistas.contiene(id)) {
@@ -429,53 +437,51 @@ public final class Hotel {
         }
     }
 
-    public boolean agregarReservaHotel(Reserva r)
-            throws IDNoEncontradoException, FechaInvalidaException{
-        if (r == null
-                || reservas.contiene(r)
-                || r.getHabitacion() == null
-                || r.getPasajero() == null
-                || r.getFechaEntrada() == null
-                || r.getFechaSalida() == null) {
-            return false;
+    public void recalcularHabitaciones() {
+        habitaciones.values().forEach(this::recalcularEstado);
+        for (Estadia estadia : estadias) {
+            if (estadia.estaActiva()) estadia.getHabitacion().ocupar();
         }
+    }
 
-        if (!consultarDisponibilidad(
-                r.getHabitacion().getNumero(),
-                r.getFechaEntrada(),
-                r.getFechaSalida())) {
-            return false;
+    private void recalcularEstado(Habitacion h) {
+        if (h.getEstado() == EEstadoHabitacion.NO_DISPONIBLE) return;
+        h.habilitar();
+        for (Reserva r : reservas) {
+            if (r.getHabitacion().getNumero() == h.getNumero() && r.estaVigente()) {
+                h.reservar();
+                break;
+            }
         }
+    }
 
-        if (!pasajeros.contiene(r.getPasajero().getDni())) {
-            pasajeros.agregar(r.getPasajero().getDni(), r.getPasajero());
-        }
+    private boolean puedeReservar(Reserva r) throws IDNoEncontradoException, FechaInvalidaException {
+        return r != null && r.getId() == 0 && r.getEstado() == EEstadoReserva.CONFIRMADA
+                && r.getHabitacion() != null && r.getPasajero() != null && !reservas.contiene(r)
+                && consultarDisponibilidad(r.getHabitacion().getNumero(), r.getFechaEntrada(), r.getFechaSalida());
+    }
+
+    private void registrarReserva(Reserva r) {
+        Pasajero p = r.getPasajero();
+        if (!pasajeros.contiene(p.getDni())) pasajeros.agregar(p.getDni(), p);
         reservas.agregar(r);
         r.getHabitacion().reservar();
-        System.out.println("Estado reserva: " + r.getHabitacion().getEstado());
+    }
+
+    public boolean agregarReservaHotel(Reserva r) throws IDNoEncontradoException, FechaInvalidaException {
+        if (!puedeReservar(r)) return false;
+        registrarReserva(r);
         return true;
     }
 
-    public boolean agregarReservaCompleta(Reserva r)
-            throws IDNoEncontradoException, FechaInvalidaException{
-
-        if (r == null) {
-            return false;
-        }
-        if (!agregarReservaHotel(r)) {
-            return false;
-        }
+    public boolean agregarReservaCompleta(Reserva r) throws IDNoEncontradoException, FechaInvalidaException {
+        if (!puedeReservar(r)) return false;
         try {
             HotelDAO.guardarReservaCompleta(r.getPasajero(), r);
-            // Si el pasajero era nuevo, lo agrega a memoria.
-            if (!pasajeros.contiene(r.getPasajero().getDni())) {
-                pasajeros.agregar(r.getPasajero().getDni(), r.getPasajero());
-            }
+            registrarReserva(r);
             return true;
         } catch (SQLException e) {
-            // Si falla SQL, quita la reserva que había agregado
-            // previamente a la colección en memoria.
-            reservas.eliminar(r);
+            r.setId(0);
             System.out.println("Error al guardar reserva: " + e.getMessage());
             return false;
         }
@@ -488,10 +494,10 @@ public final class Hotel {
                     "La reserva no está confirmada");
         }
         if (reserva.getFechaEntrada().isAfter(LocalDate.now())
-                || reserva.getFechaSalida().isBefore(LocalDate.now())) {
+                || !reserva.getFechaSalida().isAfter(LocalDate.now())) {
 
             throw new FechaInvalidaException(
-                    "Aún no es la fecha para hacer el CheckIn");
+                    "La fecha está fuera del período de la reserva");
         }
 
         Habitacion habitacion = reserva.getHabitacion();
@@ -503,10 +509,6 @@ public final class Hotel {
                     null,
                     reserva.getId()
             );
-
-            System.out.println("ID Reserva: " + reserva.getId());
-            System.out.println("ID Estadia: " + nuevaEstadia.getId());
-            System.out.println("ID Reserva guardado en Estadia: " + nuevaEstadia.getIdReserva());
 
             // Guardamos la estadía y actualiza la habitación en SQL
             if (agregarEstadiaSQL(nuevaEstadia)) {
@@ -542,21 +544,9 @@ public final class Hotel {
                 estadia.realizarCheckOut(fechaSalida);
                 estadia.getHabitacion().habilitar();
 
-                // Elimina la reserva de SQL
-                if (eliminarReservaSQL(estadia.getIdReserva())) {
-                    // Elimina la reserva de memoria
-                    try {
-                        Reserva reserva = buscarReserva(estadia.getIdReserva());
-                        reservas.eliminar(reserva);
-                    } catch (IDNoEncontradoException e) {
-                        System.out.println(e.getMessage());
-                    }
-
-                    System.out.println("Check-out realizado correctamente");
-                } else {
-                    System.out.println("Check-out realizado, pero no se pudo eliminar la reserva");
-                }
-
+                reservas.getElementos().removeIf(r -> r.getId() == estadia.getIdReserva());
+                recalcularEstado(estadia.getHabitacion());
+                System.out.println("Check-out realizado correctamente");
             } else {
                 System.out.println("No se pudo realizar el check-out");
             }
@@ -577,14 +567,6 @@ public final class Hotel {
 
     public Estadia buscarEstadiaPorId(int id)
             throws IDNoEncontradoException {
-
-        System.out.println("Buscando estadía con ID: " + id);
-        System.out.println("Cantidad de estadías: " + estadias.cantidad());
-        System.out.println("Estadías encontrada en colección:");
-        for (Estadia estadia : estadias) {
-            System.out.println("ID: " + estadia.getId());
-            System.out.println("Pasajero: " + estadia.getPasajero().getNombre());
-        }
 
         for (Estadia estadia : estadias) {
             if (estadia.getId() == id) {
@@ -610,8 +592,9 @@ public final class Hotel {
 
         if (agregarHabitacionSQL(habitacion)) {
             habitaciones.put(habitacion.getNumero(), habitacion);
+            return true;
         }
-        return true;
+        return false;
     }
 
     public boolean eliminarHabitacion(int numero) throws IDNoEncontradoException{
@@ -631,12 +614,10 @@ public final class Hotel {
         if (habitaciones.containsKey(numero)) {
             return habitaciones.get(numero);
         } else {
-            System.out.println("Habitacion no encontrada");
+
             return null;
         }
     }
-
-
 
     public void bloquearHabitacion(int numero, String motivo)
             throws IDNoEncontradoException {
@@ -657,8 +638,7 @@ public final class Hotel {
         boolean tieneReserva = false;
 
         for (Reserva reserva : reservas) {
-            if (reserva.getHabitacion().getNumero() == numero
-                    && reserva.getEstado() == EEstadoReserva.CONFIRMADA) {
+            if (reserva.getHabitacion().getNumero() == numero && reserva.estaVigente()) {
 
                 tieneReserva = true;
                 break;
@@ -682,7 +662,8 @@ public final class Hotel {
         }
 
         if (estaOcupada) {
-            System.out.println("ATENCION: La habitacion esta ocupada actualmente.");
+            System.out.println("No se puede bloquear una habitación ocupada.");
+            return;
         }
 
         // Confirmar bloqueo
@@ -728,9 +709,6 @@ public final class Hotel {
         }
     }
 
-
-
-
     public void habilitarHabitacion(int numero) {
 
         Habitacion habitacion = buscarHabitacion(numero);
@@ -740,12 +718,18 @@ public final class Hotel {
             return;
         }
 
+        for (Estadia e : estadias) {
+            if (e.estaActiva() && e.getHabitacion().getNumero() == numero) {
+                System.out.println("La habitación sigue ocupada.");
+                return;
+            }
+        }
         // Guardar el estado anterior por si falla SQL
         EEstadoHabitacion estadoAnterior = habitacion.getEstado();
         String motivoAnterior = habitacion.getMotivoNoDisponible();
 
-        // Habilitar habitacion en Java
         habitacion.habilitar();
+        recalcularEstado(habitacion);
 
         try {
             // Actualizar habitacion en SQL
@@ -763,23 +747,22 @@ public final class Hotel {
         }
     }
 
-
     public String listarHabitacionesDisponibles() throws ColeccionVaciaException {
-        String resultado = "Habitaciones disponibles:\n";
+        StringBuilder resultado = new StringBuilder("Habitaciones disponibles:\n");
         boolean hayHabitaciones = false;
         for (Habitacion x : habitaciones.values()) {
             boolean reservada = false;
             for (Reserva r : reservas) {
                 if(r.getHabitacion() != null) {
                     if (r.getHabitacion().getNumero() == x.getNumero()
-                            && r.getEstado() == EEstadoReserva.CONFIRMADA) {
+                            && r.estaVigente()) {
                         reservada = true;
                         break;
                     }
                 }
             }
             if (x.estaDisponible() && !reservada) {
-                resultado += x.mostrarInformacion() + "\n";
+                resultado.append(x.mostrarInformacion()).append('\n');
                 hayHabitaciones = true;
             }
         }
@@ -787,7 +770,7 @@ public final class Hotel {
             throw new ColeccionVaciaException(
                     Habitacion.class, " que esté disponible");
         }
-        return resultado;
+        return resultado.toString();
     }
 
     public String listarHabitacionesOcupadas()
@@ -854,13 +837,8 @@ public final class Hotel {
         for (Reserva reserva : reservas) {
             if(reserva.getHabitacion() != null) {
                 if (reserva.getHabitacion().getNumero() == numero && reserva.getEstado() == EEstadoReserva.CONFIRMADA) {
-                    boolean seSuperponen =
-                            (fechaEntrada.isBefore(reserva.getFechaEntrada())
-                                    && fechaSalida.isAfter(reserva.getFechaSalida()))
-                                    || (fechaEntrada.isBefore(reserva.getFechaSalida())
-                                    && fechaEntrada.isAfter(reserva.getFechaEntrada()))
-                                    || (fechaSalida.isAfter(reserva.getFechaEntrada())
-                                    && fechaEntrada.isBefore(reserva.getFechaSalida()));
+                    boolean seSuperponen = fechaEntrada.isBefore(reserva.getFechaSalida())
+                            && fechaSalida.isAfter(reserva.getFechaEntrada());
                     if (seSuperponen) {
                         return false;
                     }
@@ -892,9 +870,9 @@ public final class Hotel {
         }
     }
 
-    public boolean eliminarReservaSQL(int id) {
+    public boolean eliminarReservaSQL(Reserva reserva) {
         try {
-            HotelDAO.eliminarReserva(id);
+            HotelDAO.eliminarReserva(reserva);
             return true;
         } catch (SQLException e) {
             System.out.println("Error al eliminar reserva: " + e.getMessage());
@@ -957,17 +935,15 @@ public final class Hotel {
     }
 
     /// USUARIO
-    public Usuario buscarUsuario(String usuario, String contrasenia) {
+    public Usuario buscarUsuario(String usuario) {
         for (Administrador a : administradores.getPersonas().values()) {
-            if (a.getUsuario().equals(usuario) &&
-                    a.getContrasenia().equals(contrasenia)) {
+            if (a.getUsuario().equals(usuario)) {
                 return a;
             }
         }
 
         for (Recepcionista r : recepcionistas.getPersonas().values()) {
-            if (r.getUsuario().equals(usuario) &&
-                    r.getContrasenia().equals(contrasenia)) {
+            if (r.getUsuario().equals(usuario)) {
                 return r;
             }
         }

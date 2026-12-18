@@ -15,7 +15,7 @@ public class ReservasDAO implements IntDAO<Reserva> {
     public void crearTabla(Statement st) throws SQLException {
         String sqlReservas = """
                 CREATE TABLE IF NOT EXISTS reservas (
-                    id INT PRIMARY KEY,
+                    id INT AUTO_INCREMENT PRIMARY KEY,
                     dni_pasajero VARCHAR(25) NOT NULL,
                     numero_habitacion INT NOT NULL,
                     fecha_entrada DATE NOT NULL,
@@ -72,44 +72,27 @@ public class ReservasDAO implements IntDAO<Reserva> {
     @Override
     public void guardar(Connection cn, Reserva r) throws SQLException {
         String sql = """
-            INSERT INTO reservas
-            (id, dni_pasajero, numero_habitacion,
-             fecha_entrada, fecha_salida, estado)
-            VALUES (?, ?, ?, ?, ?, ?)
-
-            ON DUPLICATE KEY UPDATE
-                dni_pasajero = VALUES(dni_pasajero),
-                numero_habitacion = VALUES(numero_habitacion),
-                fecha_entrada = VALUES(fecha_entrada),
-                fecha_salida = VALUES(fecha_salida),
-                estado = VALUES(estado)
+            INSERT INTO reservas (dni_pasajero, numero_habitacion, fecha_entrada, fecha_salida, estado)
+            VALUES (?, ?, ?, ?, ?)
             """;
-
-        try (PreparedStatement ps = cn.prepareStatement(sql)) {
-
-            ps.setInt(1, r.getId());
-            ps.setString(2, r.getPasajero().getDni());
-            ps.setInt(3, r.getHabitacion().getNumero());
-
-            ps.setDate(4,
-                    Date.valueOf(r.getFechaEntrada()));
-
-            ps.setDate(5,
-                    Date.valueOf(r.getFechaSalida()));
-
-            ps.setString(6, r.getEstado().name());
-
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, r.getPasajero().getDni());
+            ps.setInt(2, r.getHabitacion().getNumero());
+            ps.setDate(3, Date.valueOf(r.getFechaEntrada()));
+            ps.setDate(4, Date.valueOf(r.getFechaSalida()));
+            ps.setString(5, r.getEstado().name());
             ps.executeUpdate();
+            try (ResultSet claves = ps.getGeneratedKeys()) {
+                if (!claves.next()) throw new SQLException("No se obtuvo el ID de reserva");
+                r.setId(claves.getInt(1));
+            }
         }
     }
 
-    public void eliminarReserva(int id) throws SQLException {
-        String sql = "DELETE FROM reservas WHERE id = ?";
-        try (Connection cn = ConexioBD.conectar();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-
+    public void eliminarReserva(Connection cn, int id) throws SQLException {
+        try (PreparedStatement ps = cn.prepareStatement("DELETE FROM reservas WHERE id = ?")) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            if (ps.executeUpdate() != 1) throw new SQLException("Reserva inexistente");
         }
     }
 }

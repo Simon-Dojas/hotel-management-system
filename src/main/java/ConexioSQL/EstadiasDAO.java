@@ -19,6 +19,8 @@ public class EstadiasDAO implements IntDAO<Estadia> {
                     numero_habitacion INT NOT NULL,
                     fecha_check_in DATE NOT NULL,
                     fecha_check_out DATE,
+                    id_reserva INT UNIQUE,
+                    CONSTRAINT fk_estadia_reserva FOREIGN KEY (id_reserva) REFERENCES reservas(id),
 
                     UNIQUE (
                         dni_pasajero,
@@ -65,9 +67,11 @@ public class EstadiasDAO implements IntDAO<Estadia> {
                         rs.getDate("fecha_check_in").toLocalDate(),
                         salida == null
                                 ? null
-                                : salida.toLocalDate()
+                                : salida.toLocalDate(),
+                        rs.getInt("id_reserva")
                 );
 
+                o.setId(rs.getInt("id"));
                 hotel.getEstadias().agregar(o);
                 p.agregarEstadia(o);
             }
@@ -78,31 +82,20 @@ public class EstadiasDAO implements IntDAO<Estadia> {
     public void guardar(Connection cn, Estadia estadia) throws SQLException {
         String sql = """
             INSERT INTO estadias
-            (dni_pasajero, numero_habitacion,
-             fecha_check_in, fecha_check_out)
-            VALUES (?, ?, ?, ?)
-
-            ON DUPLICATE KEY UPDATE
-                fecha_check_out = VALUES(fecha_check_out)
+                (dni_pasajero, numero_habitacion, fecha_check_in, fecha_check_out, id_reserva)
+            VALUES (?, ?, ?, ?, ?)
             """;
-
-        try (PreparedStatement ps = cn.prepareStatement(sql)) {
-
+        try (PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, estadia.getPasajero().getDni());
-
             ps.setInt(2, estadia.getHabitacion().getNumero());
-
-            ps.setDate(3,
-                    Date.valueOf(estadia.getFechaCheckIn()));
-
-            if (estadia.getFechaCheckOut() == null) {
-                ps.setNull(4, Types.DATE);
-            } else {
-                ps.setDate(4,
-                        Date.valueOf(estadia.getFechaCheckOut()));
-            }
-
+            ps.setDate(3, Date.valueOf(estadia.getFechaCheckIn()));
+            ps.setObject(4, estadia.getFechaCheckOut());
+            ps.setObject(5, estadia.estaActiva() ? estadia.getIdReserva() : null);
             ps.executeUpdate();
+            try (ResultSet claves = ps.getGeneratedKeys()) {
+                if (!claves.next()) throw new SQLException("No se obtuvo el ID de estadía");
+                estadia.setId(claves.getInt(1));
+            }
         }
     }
 }

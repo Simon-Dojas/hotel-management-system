@@ -47,14 +47,9 @@ public class AdministradoresDAO implements IntDAO<Administrador> {
     @Override
     public void guardar(Connection cn, Administrador a) throws SQLException {
         String sql = """
-        INSERT INTO administradores 
+        INSERT INTO administradores
         (id, nombre, usuario, contrasenia)
         VALUES (?, ?, ?, ?)
-        
-        ON DUPLICATE KEY UPDATE
-            nombre = VALUES(nombre),
-            usuario = VALUES(usuario),
-            contrasenia = VALUES(contrasenia)
         """;
 
         try (PreparedStatement ps = cn.prepareStatement(sql)) {

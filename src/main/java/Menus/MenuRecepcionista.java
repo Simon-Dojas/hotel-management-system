@@ -1,6 +1,7 @@
 package Menus;
 
 import clases.*;
+import ConexioSQL.HotelDAO;
 import Excepciones.ColeccionVaciaException;
 import Excepciones.FechaInvalidaException;
 import Excepciones.IDNoEncontradoException;
@@ -39,6 +40,7 @@ public class MenuRecepcionista {
             System.out.println("10. Bloquear habitacion.");
             System.out.println("11. Habilitar habitacion.");
             System.out.println("12. Consultar reservas.");
+            System.out.println("13. Habilitar primer acceso de pasajero.");
             System.out.println("0. Cerrar sesion.");
 
             try {
@@ -112,10 +114,14 @@ public class MenuRecepcionista {
                     try {
                         System.out.println("introduzca el dni del pasajero de la estadia: ");
                         String dniP = sc.nextLine();
-                        r.mostrarEstadiasPasajero(dniP);
+                        System.out.println(r.mostrarEstadiasPasajero(dniP));
                         System.out.println("Introduzca el ID de la estadia: ");
                         int idEstadia = Integer.parseInt(sc.nextLine());
                         Estadia estadia = hotel.buscarEstadiaPorId(idEstadia);
+                        if (!estadia.getPasajero().getDni().equals(dniP)) {
+                            System.out.println("La estadía pertenece a otro pasajero.");
+                            break;
+                        }
                         r.realizarCheckOutRec(estadia);
                     } catch (NumberFormatException e) {
                         System.out.println("Error, dato invalido");
@@ -221,6 +227,21 @@ public class MenuRecepcionista {
                         r.consultarReservas();
                     } catch (ColeccionVaciaException e) {
                         System.out.println(e.getMessage());
+                    }
+                    break;
+                case 13:
+                    try {
+                        System.out.println("Verificá la identidad del pasajero e ingresá su DNI:");
+                        Pasajero cliente = hotel.buscarPasajero(sc.nextLine());
+                        System.out.println("Nueva contraseña del pasajero:");
+                        String clave = sc.nextLine();
+                        if (!clave.isBlank() && HotelDAO.habilitarAcceso(cliente, clave)) {
+                            System.out.println("Acceso habilitado.");
+                        } else {
+                            System.out.println("Contraseña vacía o acceso ya habilitado.");
+                        }
+                    } catch (SQLException | PasajeroNoEncontradoException e) {
+                        System.out.println("No se pudo habilitar el acceso.");
                     }
                     break;
                 case 0:

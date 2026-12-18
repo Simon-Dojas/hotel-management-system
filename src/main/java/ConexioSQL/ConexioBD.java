@@ -7,8 +7,14 @@ import java.sql.Statement;
 
 public class ConexioBD {
 
-    private static final String URL = "jdbc:mysql://localhost:3306/";
-    private static final String BD = "Hotel";
+    private static String url() {
+        String puerto = System.getenv().getOrDefault("DB_PORT", "3306");
+        if (!puerto.matches("[0-9]{1,5}") || Integer.parseInt(puerto) < 1 || Integer.parseInt(puerto) > 65535) {
+            throw new IllegalStateException("DB_PORT inválido");
+        }
+        return "jdbc:mysql://localhost:" + puerto + "/";
+    }
+    static final String BD = System.getenv().getOrDefault("DB_NAME", "Hotel");
 
     private static String obtenerVariableEntorno(String nombre) {
         String valor = System.getenv(nombre);
@@ -34,9 +40,10 @@ public class ConexioBD {
 
     public static void crearBaseDeDatos(String nombreBD) throws SQLException {
 
+        if (!nombreBD.matches("[A-Za-z][A-Za-z0-9_]{0,63}")) throw new SQLException("Nombre de base inválido");
         String sql = "CREATE DATABASE IF NOT EXISTS " + nombreBD;
 
-        try (Connection conexion = abrirConexion(URL);
+        try (Connection conexion = abrirConexion(url());
              Statement st = conexion.createStatement()) {
             st.executeUpdate(sql);
             System.out.println("Base de datos creada correctamente");
@@ -44,6 +51,7 @@ public class ConexioBD {
     }
 
     public static Connection conectar(String nombreBD) throws SQLException {
-        return abrirConexion(URL + nombreBD);
+        if (!nombreBD.matches("[A-Za-z][A-Za-z0-9_]{0,63}")) throw new SQLException("Nombre de base inválido");
+        return abrirConexion(url() + nombreBD);
     }
 }

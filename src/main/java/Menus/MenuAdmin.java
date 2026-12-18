@@ -8,14 +8,14 @@ import java.util.Scanner;
 public class MenuAdmin {
 
     private Hotel hotel;
-    private Scanner sc = new Scanner(System.in);
+    private final Scanner sc;
 
     public MenuAdmin(Hotel hotel, Scanner sc) {
         this.hotel = hotel;
         this.sc = sc;
     }
 
-    public void menuAdmin(Administrador a) {
+    public boolean menuAdmin(Administrador a) {
         int opcion;
 
         do {
@@ -117,7 +117,12 @@ public class MenuAdmin {
                     break;
 
                 case 6:
-                    a.restaurarBackup();
+                    System.out.println("Se reemplazarán los datos actuales. Escribí RESTAURAR para confirmar.");
+                    if ("RESTAURAR".equals(sc.nextLine()) && a.restaurarBackup()) {
+                        a.cerrarSesion();
+                        System.out.println("Reiniciá el programa para cargar los datos restaurados.");
+                        return true;
+                    }
                     break;
 
                 case 0:
@@ -131,5 +136,6 @@ public class MenuAdmin {
             }
 
         } while (opcion != 0);
+        return false;
     }
 }

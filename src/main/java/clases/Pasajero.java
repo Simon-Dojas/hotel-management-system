@@ -6,6 +6,7 @@ import java.util.Objects;
 
 public class Pasajero {
 
+    private String clave;
     private String nombre;
     private String dni;
     private String origen;
@@ -24,8 +25,19 @@ public class Pasajero {
     }
 
     public Pasajero(String nombre, String dni) {
-        this.nombre = nombre;
-        this.dni = dni;
+        this(nombre, dni, null, null, null);
+    }
+
+    public void cargarClave(String valor) {
+        clave = valor;
+    }
+
+    public String getClave() {
+        return clave;
+    }
+
+    public boolean autenticar(String intento) {
+        return Clave.verificar(intento, clave);
     }
 
     /// GETTERS Y SETTERS

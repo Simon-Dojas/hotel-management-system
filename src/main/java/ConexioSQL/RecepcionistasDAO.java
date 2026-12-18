@@ -46,14 +46,9 @@ public class RecepcionistasDAO implements IntDAO<Recepcionista> {
     @Override
     public void guardar(Connection cn, Recepcionista r) throws SQLException {
         String sql = """
-        INSERT INTO recepcionistas 
+        INSERT INTO recepcionistas
         (id, nombre, usuario, contrasenia)
         VALUES (?, ?, ?, ?)
-        
-        ON DUPLICATE KEY UPDATE
-            nombre = VALUES(nombre),
-            usuario = VALUES(usuario),
-            contrasenia = VALUES(contrasenia)
         """;
 
         try (PreparedStatement ps = cn.prepareStatement(sql)) {

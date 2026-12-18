@@ -11,14 +11,16 @@ import Excepciones.IDNoEncontradoException;
 
 public class Administrador extends Usuario {
 
-    Scanner teclado = new Scanner(System.in);
+    private final Scanner teclado;
 
     public Administrador(Hotel hotel, String usuario, String contrasenia, String nombre) {
         super(hotel, usuario, contrasenia, nombre);
+        teclado = hotel.entrada();
     }
 
     public Administrador(int id, String usuario, String contrasenia, String nombre, Hotel hotel) {
         super(id, usuario, contrasenia, nombre, hotel);
+        teclado = hotel.entrada();
     }
 
     public boolean agregarAdministrador(Administrador nuevoAdministrador) {
@@ -52,6 +54,10 @@ public class Administrador extends Usuario {
 
             System.out.print("Contraseña: ");
             String contrasenia = teclado.nextLine();
+            if (contrasenia.isBlank() || usuario.isBlank()) {
+                System.out.println("Usuario y contraseña son obligatorios.");
+                return null;
+            }
 
             Administrador admin = new Administrador(
                     getHotel(), usuario, contrasenia, nombre);
@@ -87,6 +93,10 @@ public class Administrador extends Usuario {
 
             System.out.print("Contraseña: ");
             String contrasenia = teclado.nextLine();
+            if (contrasenia.isBlank() || usuario.isBlank()) {
+                System.out.println("Usuario y contraseña son obligatorios.");
+                return null;
+            }
 
             Recepcionista r = new Recepcionista(
                     getHotel(), usuario, contrasenia, nombre);
@@ -110,11 +120,13 @@ public class Administrador extends Usuario {
         }
     }
 
-    public void restaurarBackup() {
+    public boolean restaurarBackup() {
         try {
             HotelBackup.restaurarBackup();
+            return true;
         } catch (SQLException e) {
             System.out.println(e.getMessage());
+            return false;
         }
     }
 

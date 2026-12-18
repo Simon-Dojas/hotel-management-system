@@ -4,8 +4,6 @@ import Menus.MenuPrincipal;
 import clases.Hotel;
 
 import java.sql.SQLException;
-import java.util.Scanner;
-
 
 void main() {
   Hotel hotel = new Hotel("Hotel");
@@ -22,5 +20,5 @@ void main() {
     System.err.println("Error SQL: " + e.getMessage());
     return;
   }
-  new MenuPrincipal(hotel, new Scanner(System.in)).menuPrincipal();
+  new MenuPrincipal(hotel, hotel.entrada()).menuPrincipal();
 }

@@ -16,7 +16,7 @@ public abstract class Usuario implements Autenticable {
     public Usuario(Hotel hotel, String usuario, String contrasenia, String nombre) {
         this.hotel = hotel;
         this.usuario = usuario;
-        this.contrasenia = contrasenia;
+        this.contrasenia = Clave.generar(contrasenia);
         this.nombre = nombre;
         this.id = contador++;
         this.sesionIniciada = false;
@@ -67,7 +67,7 @@ public abstract class Usuario implements Autenticable {
     }
 
     public void setContrasenia(String contrasenia) {
-        this.contrasenia = contrasenia;
+        this.contrasenia = Clave.generar(contrasenia);
     }
 
     public void setNombre(String nombre) {
@@ -92,7 +92,7 @@ public abstract class Usuario implements Autenticable {
     @Override
     public boolean iniciarSesion(String usuario, String contrasenia) {
         if (this.usuario.equalsIgnoreCase(usuario)
-        && this.contrasenia.equals(contrasenia)) {
+        && Clave.verificar(contrasenia, this.contrasenia)) {
             sesionIniciada = true;
             System.out.println("Sesion Iniciada.");
             return true;

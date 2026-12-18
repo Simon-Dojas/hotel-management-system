@@ -4,8 +4,8 @@ import java.sql.*;
 
 public class HotelBackup {
 
-    private static final String ORIGINAL = "Hotel";
-    private static final String BACKUP = "Hotel_Backup";
+    private static final String ORIGINAL = ConexioBD.BD;
+    private static final String BACKUP = ORIGINAL + "_Backup";
 
     public static void realizarBackup() throws SQLException {
 
@@ -20,6 +20,12 @@ public class HotelBackup {
 
     public static void restaurarBackup() throws SQLException {
 
+        try (Connection cn = ConexioBD.conectar(BACKUP); Statement st = cn.createStatement()) {
+            try (ResultSet rs = st.executeQuery("SELECT 1 FROM administradores LIMIT 1")) {
+                if (!rs.next()) throw new SQLException("Respaldo sin administrador. Restauración cancelada.");
+            }
+            HotelDAO.actualizarEsquema(st);
+        }
         copiarDatos(BACKUP, ORIGINAL);
 
         System.out.println("Restauración realizada correctamente.");

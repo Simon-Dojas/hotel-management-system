@@ -49,7 +49,7 @@ public class MenuPrincipal {
                     System.out.println("Ingresar contrasenia: ");
                     contrasenia = sc.nextLine();
 
-                    Usuario u = hotel.buscarUsuario(usuario, contrasenia);
+                    Usuario u = hotel.buscarUsuario(usuario);
 
                     if (u == null || contrasenia.isEmpty()
                             || usuario.isEmpty()) {
@@ -59,7 +59,7 @@ public class MenuPrincipal {
                     } else if (u.iniciarSesion(usuario, contrasenia)) {
 
                         if (u instanceof Administrador) {
-                            menuAdmin.menuAdmin((Administrador) u);
+                            if (menuAdmin.menuAdmin((Administrador) u)) return;
 
                         } else if (u instanceof Recepcionista) {
                             menuRecepcionista.menuRecepcion((Recepcionista) u);
@@ -72,13 +72,16 @@ public class MenuPrincipal {
                         System.out.println("Ingresar DNI: ");
                         String dniPasajero = sc.nextLine();
 
-                        Pasajero p = hotel.buscarPasajero(dniPasajero); //si este metodo lanza la excepcion
-                                                                        //se captura con el catch
-
-                        menuPasajero.menuPasajero(p);
-
+                        System.out.println("Ingresar contraseña:");
+                        String clave = sc.nextLine();
+                        Pasajero p = hotel.buscarPasajero(dniPasajero);
+                        if (p.autenticar(clave)) {
+                            menuPasajero.menuPasajero(p);
+                        } else {
+                            System.out.println("DNI o contraseña incorrectos. Consultá en recepción.");
+                        }
                     } catch (PasajeroNoEncontradoException e) {
-                        System.out.println(e.getMessage());
+                        System.out.println("DNI o contraseña incorrectos. Consultá en recepción.");
                     }
                     break;
 

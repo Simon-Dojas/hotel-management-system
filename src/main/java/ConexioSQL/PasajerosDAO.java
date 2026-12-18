@@ -15,7 +15,8 @@ public class PasajerosDAO implements IntDAO<Pasajero> {
                     dni VARCHAR(25) PRIMARY KEY,
                     nombre VARCHAR(100) NOT NULL,
                     origen VARCHAR(100),
-                    domicilio_origen VARCHAR(200)
+                    domicilio_origen VARCHAR(200),
+                    clave VARCHAR(100)
                 )
                 """;
 
@@ -39,6 +40,7 @@ public class PasajerosDAO implements IntDAO<Pasajero> {
                         h
                 );
 
+                p.cargarClave(rs.getString("clave"));
                 h.getPasajeros().agregar(p.getDni(), p);
             }
         }
@@ -48,13 +50,8 @@ public class PasajerosDAO implements IntDAO<Pasajero> {
     public void guardar(Connection cn, Pasajero pasajero) throws SQLException {
         String sql = """
             INSERT INTO pasajeros
-            (dni, nombre, origen, domicilio_origen)
-            VALUES (?, ?, ?, ?)
-
-            ON DUPLICATE KEY UPDATE
-                nombre = VALUES(nombre),
-                origen = VALUES(origen),
-                domicilio_origen = VALUES(domicilio_origen)
+            (dni, nombre, origen, domicilio_origen, clave)
+            VALUES (?, ?, ?, ?, ?)
             """;
 
         try (PreparedStatement ps = cn.prepareStatement(sql)) {
@@ -64,6 +61,7 @@ public class PasajerosDAO implements IntDAO<Pasajero> {
             ps.setString(3, pasajero.getOrigen());
             ps.setString(4, pasajero.getDomicilioOrigen());
 
+            ps.setString(5, pasajero.getClave());
             ps.executeUpdate();
         }
     }

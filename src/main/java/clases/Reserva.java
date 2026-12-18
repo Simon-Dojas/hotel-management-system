@@ -7,7 +7,7 @@ import java.util.Objects;
 public class Reserva {
 
     private int id;
-    private static int contador = 1;
+
     private Pasajero pasajero;
     private Habitacion habitacion;
     private LocalDate fechaEntrada;
@@ -16,7 +16,6 @@ public class Reserva {
 
     public Reserva(Pasajero pasajero, Habitacion habitacion,
                    LocalDate fechaEntrada, LocalDate fechaSalida) {
-        this.id = contador++;
         this.pasajero = pasajero;
         this.habitacion = habitacion;
         this.fechaEntrada = fechaEntrada;
@@ -96,7 +95,7 @@ public class Reserva {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         Reserva reserva = (Reserva) o;
-        return id == reserva.id;
+        return id != 0 && id == reserva.id;
     }
 
     @Override

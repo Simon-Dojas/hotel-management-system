@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.Objects;
 /// INFORMACION DE HABITACION OCUPADA
 public class Estadia {
-    private static int contador = 1;
     private int id;
     private Pasajero pasajero;
     private Habitacion habitacion;
@@ -14,7 +13,6 @@ public class Estadia {
 
     public Estadia(Pasajero pasajero, Habitacion habitacion,
                    LocalDate fechaCheckIn, LocalDate fechaCheckOut) {
-        id = contador++;
         this.pasajero = pasajero;
         this.habitacion = habitacion;
         this.fechaCheckIn = fechaCheckIn;
@@ -23,7 +21,6 @@ public class Estadia {
 
     public Estadia(Pasajero pasajero, Habitacion habitacion,
                    LocalDate fechaCheckIn, LocalDate fechaCheckOut, int idReserva) {
-        id = contador++;
         this.pasajero = pasajero;
         this.habitacion = habitacion;
         this.fechaCheckIn = fechaCheckIn;
@@ -32,6 +29,10 @@ public class Estadia {
     }
 
     public Estadia(int id) {
+        this.id = id;
+    }
+
+    public void setId(int id) {
         this.id = id;
     }
 

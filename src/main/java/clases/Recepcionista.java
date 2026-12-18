@@ -19,7 +19,7 @@ public class Recepcionista extends Usuario {
 
     public void realizarReservaRec(Reserva reserva)
             throws FechaInvalidaException, IDNoEncontradoException{
-        super.getHotel().agregarReservaHotel(reserva);
+        super.getHotel().agregarReservaCompleta(reserva);
     }
 
     public void realizarCheckInRec(Reserva reserva) throws FechaInvalidaException{

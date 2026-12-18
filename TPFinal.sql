@@ -8,16 +8,16 @@ START TRANSACTION;
 -- 1. ADMINISTRADORES
 INSERT IGNORE INTO administradores
 (id, nombre, usuario, contrasenia) VALUES
-(101, 'Simon', 'simon', 'Admin123!'),
-(102, 'Thaiel', 'thaiel', 'Admin123!'),
-(103, 'Lucia', 'lucia', 'Admin123!');
+(101, 'Simon', 'simon', 'pbkdf2-sha256$600000$eQv/nKiPxRTAIHKergd0CQ$/ReOI9YgaeqsEdxZuMKHnTGT7JyTsQrW+DGb2KdfEK4'),
+(102, 'Thaiel', 'thaiel', 'pbkdf2-sha256$600000$PGUjO/YztEnHs9XYJYPXgQ$f8uViqsYwmca6HKjzQ7lxp8sZmfi+EeJclYfz/2eNd8'),
+(103, 'Lucia', 'lucia', 'pbkdf2-sha256$600000$R3woJVDI5HOC699COfLgow$DVJficZ2hQH0GNLNzricRK/npD5b32bJdufXTCkr88s');
 
 -- 2. RECEPCIONISTAS
 INSERT IGNORE INTO recepcionistas
 (id, nombre, usuario, contrasenia) VALUES
-(201, 'Martina Lopez', 'martina', 'Recep123!'),
-(202, 'Federico Ruiz', 'federico', 'Recep123!'),
-(203, 'Valentina Gomez', 'valentina', 'Recep123!');
+(201, 'Martina Lopez', 'martina', 'pbkdf2-sha256$600000$cCAWYTs8WRJIYqZ9Az35zg$URkgOtPQAmKvrZdZ/N+gPVOfXyEgNKoFJ/imRh+3b1I'),
+(202, 'Federico Ruiz', 'federico', 'pbkdf2-sha256$600000$wbR2QeOBpge0ALR4fpBt/A$XiiujGunEw4mvRHg+ik05Jyxj2V6TlJovQy7fZXSZcA'),
+(203, 'Valentina Gomez', 'valentina', 'pbkdf2-sha256$600000$wfhjm0B3F3WkugP95H1Lyw$+9t+25TCVjPfEERSS9KA8YXFHA5IyEIrv9RuBjYuSA0');
 
 -- 3. PASAJEROS
 INSERT IGNORE INTO pasajeros
@@ -52,13 +52,13 @@ INSERT IGNORE INTO habitaciones
 INSERT IGNORE INTO reservas
 (id, dni_pasajero, numero_habitacion,
  fecha_entrada, fecha_salida, estado) VALUES
-(501, '40000101', 101, '2026-11-17', '2026-11-20', 'CONFIRMADA'),
-(502, '40000102', 102, '2026-11-18', '2026-11-22', 'CONFIRMADA'),
-(503, '40000103', 104, '2026-11-19', '2026-11-23', 'CONFIRMADA'),
-(504, '40000104', 201, '2026-11-20', '2026-11-25', 'CONFIRMADA'),
-(505, '40000105', 203, '2026-11-21', '2026-11-24', 'CONFIRMADA'),
-(506, '40000106', 301, '2026-11-18', '2026-11-20', 'CONFIRMADA'),
-(507, '40000107', 202, '2026-11-22', '2026-11-25', 'CANCELADA');
+(501, '40000101', 101, CURRENT_DATE + INTERVAL 0 DAY, CURRENT_DATE + INTERVAL 3 DAY, 'CONFIRMADA'),
+(502, '40000102', 102, CURRENT_DATE + INTERVAL 1 DAY, CURRENT_DATE + INTERVAL 5 DAY, 'CONFIRMADA'),
+(503, '40000103', 104, CURRENT_DATE + INTERVAL 2 DAY, CURRENT_DATE + INTERVAL 6 DAY, 'CONFIRMADA'),
+(504, '40000104', 201, CURRENT_DATE + INTERVAL 3 DAY, CURRENT_DATE + INTERVAL 8 DAY, 'CONFIRMADA'),
+(505, '40000105', 203, CURRENT_DATE + INTERVAL 4 DAY, CURRENT_DATE + INTERVAL 7 DAY, 'CONFIRMADA'),
+(506, '40000106', 301, CURRENT_DATE + INTERVAL 1 DAY, CURRENT_DATE + INTERVAL 3 DAY, 'CONFIRMADA'),
+(507, '40000107', 202, CURRENT_DATE + INTERVAL 5 DAY, CURRENT_DATE + INTERVAL 8 DAY, 'CANCELADA');
 
 -- 6. ESTADIAS FINALIZADAS
 INSERT IGNORE INTO estadias
@@ -74,9 +74,9 @@ INSERT IGNORE INTO estadias
 COMMIT;
 
 -- 7. COMPROBAR LOS DATOS
-SELECT * FROM administradores ORDER BY id;
-SELECT * FROM recepcionistas ORDER BY id;
-SELECT * FROM pasajeros ORDER BY nombre;
+SELECT id, nombre, usuario FROM administradores ORDER BY id;
+SELECT id, nombre, usuario FROM recepcionistas ORDER BY id;
+SELECT dni, nombre, origen FROM pasajeros ORDER BY nombre;
 SELECT * FROM habitaciones ORDER BY numero;
 SELECT * FROM reservas ORDER BY fecha_entrada, id;
 SELECT * FROM estadias ORDER BY fecha_check_in;
