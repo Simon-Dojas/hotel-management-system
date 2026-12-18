@@ -46,4 +46,8 @@ Al iniciar, la aplicación crea la base y las tablas si faltan. Verificá que ap
 
 Proyecto educativo. Usá datos ficticios. Las contraseñas de los empleados se almacenan en texto plano y el acceso de pasajeros usa únicamente el DNI. Las credenciales de conexión a MySQL se gestionan por separado. La restauración de un respaldo reemplaza los datos de destino.
 
-La verificación actual cubre la construcción y una prueba manual de arranque. Todavía no hay pruebas automatizadas de las reglas de negocio.
+## Pruebas automatizadas
+
+Ejecutá `.\mvnw.cmd test` en PowerShell o `./mvnw test` en Linux y macOS. JUnit 5 prueba la disponibilidad en memoria sin credenciales ni conexión a MySQL. Los casos cubren reservas consecutivas y superpuestas, cancelación, ocupación, estadías de cero noches y habitaciones inexistentes.
+
+La fase `verify` también ejecuta estas pruebas. Los informes quedan en `target/surefire-reports/`. La conexión a MySQL se verifica por separado con la prueba de arranque.
