@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Hotel (demo local)",
+      "request": "launch",
+      "mainClass": "Main",
+      "console": "integratedTerminal",
+      "env": {
+        "DB_USER": "hotel_demo",
+        "DB_PASSWORD": "local_demo_25",
+        "DB_NAME": "Hotel",
+        "DB_PORT": "13306"
+      }
+    }
+  ]
+}

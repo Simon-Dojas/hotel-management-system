@@ -1,8 +1,88 @@
 # Sistema de administración hotelera
 
-Aplicación de consola en Java 25 para gestionar habitaciones, pasajeros, reservas y estadías. Los menús distinguen entre pasajeros, recepcionistas y administradores. La persistencia utiliza JDBC y MySQL.
+[![Verificación](https://github.com/Simon-Dojas/hotel-management-system/actions/workflows/verify.yml/badge.svg)](https://github.com/Simon-Dojas/hotel-management-system/actions/workflows/verify.yml)
 
-Este repositorio continúa el [proyecto universitario desarrollado en equipo](https://github.com/reduxlux/TPFinal2). Las mejoras de este fork incluyen la configuración de credenciales mediante variables de entorno y la migración a Maven.
+Aplicación de consola en **Java 25, JDBC y MySQL**. Permite consultar disponibilidad por fechas, reservar habitaciones y registrar entradas y salidas. Cada perfil tiene su propio menú.
+
+[Descargar código ZIP](https://github.com/Simon-Dojas/hotel-management-system/archive/refs/heads/main.zip) · [Ver modelo de datos](DIAGRAMA.jpeg) · [Ir a las pruebas](#pruebas-automatizadas)
+
+## Probar con Docker
+
+Necesitás Docker Desktop iniciado en modo de contenedores Linux o Docker Engine con Compose v2 actualizado. Docker se encarga de Java, Maven y MySQL. La primera ejecución requiere internet y puede tardar varios minutos.
+
+1. Descargá el ZIP, extraelo y abrí la carpeta que contiene `compose.yaml`.
+2. En Windows, hacé doble clic en **demo.cmd**. En macOS o Linux, ejecutá **`sh demo.sh`** desde esa carpeta.
+3. Al ver el menú principal, ingresá cada dato en una línea. Para entrar a recepción, escribí `1`, luego `martina` y después `Recep123!`.
+
+Si preferís la terminal, los lanzadores ejecutan este comando desde la raíz del proyecto.
+
+```sh
+docker compose run --rm --build hotel
+```
+
+| Perfil | Opción inicial | Usuario o DNI | Contraseña |
+| --- | --- | --- | --- |
+| Recepción | 1 | martina | `Recep123!` |
+| Administración | 1 | simon | `Admin123!` |
+| Pasajero | 2 | 40000108 | `Pasajero123!` |
+
+Son cuentas públicas de demostración. Usá únicamente datos ficticios. La demo incluye 12 habitaciones, 8 reservas y una estadía abierta.
+
+### Recorrido por recepción
+
+1. Elegí `12` para consultar las reservas. La **501** corresponde a la habitación **101** y comienza el día de la carga.
+2. Ese mismo día, elegí `3` e ingresá `501`. Anotá el **ID de estadía** que devuelve el check-in.
+3. Salí con `0` en ambos menús y volvé a ejecutar la demo para comprobar que se guardó.
+4. Ingresá a recepción, elegí `4`, escribí el DNI `40000101` y luego el ID de estadía del paso 2.
+
+### Cerrar o reiniciar
+
+La base sigue activa al salir de Java. Usá `docker compose down` para detenerla y conservar los cambios. Los ejemplos se cargan solo al crear el volumen.
+
+**Para borrar todos los datos de esta demo**, incluido el respaldo de demostración, ejecutá `docker compose down -v` desde esta carpeta. El próximo inicio recreará los ejemplos con fechas nuevas.
+
+Si el puerto 13306 está ocupado, creá un archivo `.env` junto a `compose.yaml` con `HOTEL_PORT=13307`. Usá ese nuevo puerto también en el editor. Si Docker no responde, comprobá que esté iniciado con `docker info`.
+
+## Ejecutar desde IntelliJ IDEA o VS Code
+
+1. Instalá un JDK 25. En VS Code instalá también Extension Pack for Java.
+2. Abrí la carpeta del proyecto, importá `pom.xml` como proyecto Maven y elegí el JDK 25.
+3. Iniciá solo MySQL con `docker compose up -d --wait db`. No vuelvas a importar el SQL.
+4. En la configuración de ejecución de `src/main/java/Main.java`, agregá las siguientes variables de entorno. En IntelliJ podés pegar la línea completa en **Environment variables**.
+
+```text
+DB_USER=hotel_demo;DB_PASSWORD=local_demo_25;DB_NAME=Hotel;DB_PORT=13306
+```
+
+En VS Code podés usar el archivo [launch.json](.vscode/launch.json) incluido. Elegí **Hotel (demo local)** en Ejecutar y depurar. Usá una sola sesión a la vez.
+
+## Ejecutar el JAR
+
+Con Java 25 o superior y la base de Docker iniciada como en el paso 3, colocá `hotel-management-system.jar` en la raíz. Si lo compilaste localmente, usá la ruta `target/hotel-management-system.jar` en el comando.
+
+**PowerShell**
+
+```powershell
+$env:DB_USER='hotel_demo'
+$env:DB_PASSWORD='local_demo_25'
+$env:DB_NAME='Hotel'
+$env:DB_PORT='13306'
+java -jar hotel-management-system.jar
+```
+
+**macOS y Linux**
+
+```sh
+DB_USER=hotel_demo DB_PASSWORD=local_demo_25 DB_NAME=Hotel DB_PORT=13306 java -jar hotel-management-system.jar
+```
+
+## Arquitectura y autoría
+
+- [Menus](src/main/java/Menus) gestiona la interacción por consola según el perfil.
+- [clases](src/main/java/clases) contiene las entidades y las reglas de disponibilidad, reservas y estadías.
+- [ConexioSQL](src/main/java/ConexioSQL) implementa la persistencia mediante JDBC y las operaciones de respaldo.
+
+Este repositorio continúa el [proyecto universitario desarrollado en equipo](https://github.com/reduxlux/TPFinal2). Las mejoras de este fork incluyen la configuración mediante variables de entorno, Maven, pruebas automatizadas y el entorno de demostración con Docker.
 
 ## Compilar
 
@@ -47,7 +127,7 @@ En IntelliJ IDEA, abrí el `pom.xml` como proyecto Maven, seleccioná JDK 25 y c
 - El check-out finaliza la estadía, desvincula y elimina la reserva y actualiza la habitación en una sola transacción. El historial de estadías se conserva.
 - Para pasajeros existentes sin contraseña, recepción debe verificar la identidad y usar la opción 13. Los nuevos pasajeros definen su clave durante el alta.
 
-## Primera prueba
+## Primera prueba con MySQL manual
 
 Al iniciar, la aplicación crea la base y las tablas si faltan. Verificá que aparezca el menú principal y elegí `0` para salir. Ejecutá [TPFinal.sql](TPFinal.sql) solo en una instancia de demostración. El script apunta a `Hotel` independientemente de `DB_NAME`. Las fechas de las reservas se calculan al insertar los ejemplos.
 

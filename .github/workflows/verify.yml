@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -43,3 +44,38 @@ jobs:
           DB_USER: junit
           DB_PASSWORD: solo-ci-efimero
         run: ./mvnw -B -ntp -Dhotel.integration=true clean verify
+      - name: Probar la demo de consola desde una base nueva
+        run: |
+          docker compose run --rm --build -T hotel < demo/smoke.txt | tee demo.log
+          grep -F 'MENU ADMIN' demo.log
+          grep -F 'MENU PASAJEROS' demo.log
+          grep -F 'MENU RECEPCIONISTA' demo.log
+          grep -F 'Check-in realizado correctamente' demo.log
+      - name: Cerrar la base temporal del runner
+        if: always()
+        run: docker compose down -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hotel-jar
+          path: target/hotel-management-system.jar
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: hotel-jar
+      - name: Publicar fuentes, ejecutable y sumas SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip --prefix=hotel/ -o hotel-demo.zip HEAD
+          sha256sum hotel-demo.zip hotel-management-system.jar > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Hotel · $GITHUB_REF_NAME" \
+            --notes 'Descargá hotel-demo.zip, extraelo e iniciá Docker Desktop. Ejecutá demo.cmd en Windows o sh demo.sh en macOS/Linux. El JAR por separado requiere Java 25 y MySQL configurado. Ver README.' \
+            hotel-demo.zip hotel-management-system.jar SHA256SUMS
